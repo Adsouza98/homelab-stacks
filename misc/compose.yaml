@@ -76,7 +76,6 @@ services:
       - OPENSUBTITLES_PASSWORD=${TTW_OPENSUBTITLES_PASSWORD:-}
       - TTW_REPORT_WEBHOOK_URL=${TTW_REPORT_WEBHOOK_URL:-}
       - TTW_REPORT_WEBHOOK_KEY=${TTW_REPORT_WEBHOOK_KEY:-}
-      - TTW_YOUTUBE_COOKIES=${TTW_YOUTUBE_COOKIES:-/app/data/uTubeCachedCookies/youtube-cookies.txt}
     volumes:
       - /mnt/Starlink/Stacks/homelab-stacks/misc/configs/tesla-take-the-wheel:/app/data
     ports:
