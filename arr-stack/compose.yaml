@@ -227,7 +227,7 @@ services:
       - /mnt/Starlink/Downloads/:/Downloads                                              # Downloads
     restart: unless-stopped
   tautulli:
-    image: lscr.io/linuxserver/tautulli:v2.19.1-ls252
+    image: lscr.io/linuxserver/tautulli:v2.19.2-ls255
     container_name: tautulli
     environment:
       - PUID=568
