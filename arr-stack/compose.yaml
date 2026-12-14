@@ -137,7 +137,7 @@ services:
       - /mnt/Starlink/Downloads/:/Downloads                                              # Downloads
     restart: unless-stopped
   bazarr:
-    image: lscr.io/linuxserver/bazarr:v1.6.2-ls366
+    image: lscr.io/linuxserver/bazarr:v1.6.3-ls377
     container_name: bazarr
     network_mode: service:gluetun    # This uses ExpressVPN’s network stack - 6767:6767
     depends_on:
