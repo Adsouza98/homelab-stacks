@@ -1,5 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "timezone": "America/Toronto",
   "extends": [
     "config:recommended",
     ":dependencyDashboard",
@@ -26,7 +27,6 @@
     {
       "groupName": "VPN (gluetun)",
       "groupSlug": "vpn-gluetun",
-      "schedule": ["at 3am on Monday"],
       "automerge": false,
       "labels": ["vpn", "critical"],
       "matchPackageNames": [
