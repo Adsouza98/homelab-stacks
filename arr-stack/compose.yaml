@@ -207,7 +207,7 @@ services:
       - /mnt/Starlink/Stacks/homelab-stacks/arr-stack/configs/deluge/:/config            # Config
       - /mnt/Starlink/Downloads/Deluge:/Downloads/Deluge/                                # Downloads
   questarr:
-    image: ghcr.io/doezer/questarr:v1.7.2
+    image: ghcr.io/doezer/questarr:v1.7.3
     container_name: questarr
     network_mode: service:gluetun    # This uses ExpressVPN’s network stack - 5000:5000
     depends_on:
