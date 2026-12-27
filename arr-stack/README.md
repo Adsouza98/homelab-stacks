@@ -29,19 +29,22 @@ Kometa (Direct) ─── Library Metadata
 ### Gluetun
 **VPN Provider & Network Router** — OpenVPN container that routes traffic through ExpressVPN. All *arr services and downloaders use this container's network stack.
 
-- **Image**: `qmcgaw/gluetun:v3.41.1`
+- **Image**: `qmcgaw/gluetun:v3.41.4`
 - **Container Name**: `gluetun`
 - **Restart Policy**: Unless stopped
 - **Capabilities**: `NET_ADMIN` (required for VPN tunnel)
 - **Device**: `/dev/net/tun` (TUN device for VPN)
 
 #### Environment
-- `VPN_SERVICE_PROVIDER=custom` — Using custom OpenVPN config
+- `VPN_SERVICE_PROVIDER=expressvpn` — Built-in ExpressVPN provider
 - `VPN_TYPE=openvpn` — OpenVPN protocol
 - `OPENVPN_USER` — ExpressVPN username (from env vars)
 - `OPENVPN_PASSWORD` — ExpressVPN password (from env vars)
-- `OPENVPN_CUSTOM_CONFIG=/gluetun/ovpn/Toronto.ovpn` — Toronto location
-- `OPENVPN_FLAGS=--tls-timeout 120` — TLS timeout configuration
+- `SERVER_COUNTRIES=Canada` — Country filter
+- `SERVER_CITIES=Toronto` — City filter (matches both Toronto hostnames)
+- `OPENVPN_PROTOCOL=udp` — UDP OpenVPN
+- `UPDATER_PERIOD=24h` — Refresh ExpressVPN server IPs daily
+- `TZ=America/Toronto` — Timezone
 
 #### Ports (exposed by Gluetun for services)
 | Port | Service |
@@ -418,17 +421,12 @@ Runs automatically at 01:30 daily to update library metadata and create collecti
    KOMETA_SONARRTOKEN=your_sonarr_api_key
    ```
 
-2. Ensure ExpressVPN config exists at:
-   ```
-   configs/gluetun/Toronto.ovpn
-   ```
-
-3. Start all services:
+2. Start all services. Gluetun uses the built-in ExpressVPN provider (`VPN_SERVICE_PROVIDER=expressvpn`) with `SERVER_COUNTRIES=Canada` and `SERVER_CITIES=Toronto`. `UPDATER_PERIOD=24h` keeps ExpressVPN server IPs fresh, so a manual `Toronto.ovpn` file is no longer required:
    ```bash
    docker-compose up -d
    ```
 
-4. Access the services:
+3. Access the services:
    - Prowlarr: `http://<host>:9696` — Configure indexers first
    - Radarr: `http://<host>:7878` — Add movies
    - Sonarr: `http://<host>:8989` — Add TV shows

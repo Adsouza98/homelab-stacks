@@ -1,23 +1,21 @@
 services:
   gluetun:
-    image: qmcgaw/gluetun:v3.41.1
+    image: qmcgaw/gluetun:v3.41.4
     container_name: gluetun
     cap_add:
       - NET_ADMIN
     devices:
       - /dev/net/tun:/dev/net/tun
     environment:
-      - VPN_SERVICE_PROVIDER=custom
+      - VPN_SERVICE_PROVIDER=expressvpn
       - VPN_TYPE=openvpn
       - OPENVPN_USER=${OPENVPN_USER}
       - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
-      - OPENVPN_CUSTOM_CONFIG=/gluetun/ovpn/Toronto.ovpn
-
-      # Keep your TLS timeout (still useful)
-      - OPENVPN_FLAGS=--tls-timeout 120
-
-      # Optional but recommended for ExpressVPN
-      # - OPENVPN_PROTOCOL=udp               # or tcp if you want to try TCP 443
+      - SERVER_COUNTRIES=Canada
+      - SERVER_CITIES=Toronto
+      - OPENVPN_PROTOCOL=udp
+      - UPDATER_PERIOD=24h
+      - TZ=America/Toronto
     ports:
       - 9696:9696     # prowlarr
       - 7878:7878     # radarr
