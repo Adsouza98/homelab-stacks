@@ -57,6 +57,23 @@ proxy setup, see [Tesla Take The Wheel](./misc/README.md#tesla-take-the-wheel).
 
 ---
 
+### [Personal Stack](./personal/) — Personal Finance
+Self-hosted personal finance with Securo. Reached only over Tailscale.
+
+**Services**: Securo (frontend, backend, workers), PostgreSQL, Redis, nightly database backup sidecar
+
+**Key Features**:
+- Loopback-only frontend on port 3000
+- Internal Postgres with no published port
+- Agents and plugins left off
+- Nightly logical database backups
+
+**Ports**: 3000 (Securo frontend, `127.0.0.1` only)
+
+[→ Read Personal Stack README](./personal/README.md)
+
+---
+
 ## Quick Start
 
 ### Prerequisites
@@ -103,6 +120,10 @@ proxy setup, see [Tesla Take The Wheel](./misc/README.md#tesla-take-the-wheel).
    SPOTIFY_CLIENT_ID=your_spotify_client_id
    SPOTIFY_CLIENT_SECRET=your_spotify_client_secret
    EOF
+
+   # Personal Stack — set these in Portainer, not in git
+   # SECURO_SECRET_KEY, SECURO_DB_USER, SECURO_DB_PASSWORD,
+   # SECURO_DB_NAME, SECURO_PUBLIC_URL
    ```
 
 3. **Import stacks into Portainer**:
@@ -117,6 +138,7 @@ proxy setup, see [Tesla Take The Wheel](./misc/README.md#tesla-take-the-wheel).
    cd arr-stack && docker-compose up -d
    cd ../website && docker-compose up -d
    cd ../misc && docker-compose up -d
+   cd ../personal && docker-compose up -d
    ```
 
 5. **Access the services**:
@@ -151,12 +173,19 @@ homelab-stacks/
 │   ├── README.md                      # Stack documentation
 │   └── configs/                       # Service configs (not committed)
 │
-└── misc/
+├── misc/
+│   ├── compose.yaml                   # Service definitions
+│   ├── local.compose.yaml             # Local overrides (not committed)
+│   ├── misc.env                       # Credentials (not committed)
+│   ├── README.md                      # Stack documentation
+│   └── configs/                       # Service configs (not committed)
+│
+└── personal/
     ├── compose.yaml                   # Service definitions
     ├── local.compose.yaml             # Local overrides (not committed)
-    ├── misc.env                       # Credentials (not committed)
+    ├── personal.env                   # Credentials (not committed)
     ├── README.md                      # Stack documentation
-    └── configs/                       # Service configs (not committed)
+    └── configs/                       # Runtime data (not committed)
 ```
 
 ## Environment Configuration
@@ -202,6 +231,15 @@ SPOTIFY_CLIENT_ID=spotify_client_id
 SPOTIFY_CLIENT_SECRET=spotify_client_secret
 ```
 
+**Personal Stack** (Portainer environment):
+```env
+SECURO_SECRET_KEY=<generated_secret>
+SECURO_DB_USER=<database_user>
+SECURO_DB_PASSWORD=<database_secret>
+SECURO_DB_NAME=<database_name>
+SECURO_PUBLIC_URL=https://<machine>.<tailnet>.ts.net
+```
+
 ## Service Dependencies
 
 ```
@@ -238,11 +276,12 @@ Plex (external) ┬─ Tautulli
 docker-compose -f arr-stack/compose.yaml logs -f prowlarr
 docker-compose -f website/compose.yaml logs -f nginx-proxy-manager
 docker-compose -f misc/compose.yaml logs -f scrutiny
+docker-compose -f personal/compose.yaml logs -f frontend
 ```
 
 ### Stop All Services
 ```bash
-docker-compose -f arr-stack/compose.yaml -f website/compose.yaml -f misc/compose.yaml down
+docker-compose -f arr-stack/compose.yaml -f website/compose.yaml -f misc/compose.yaml -f personal/compose.yaml down
 ```
 
 ### Update Container Images
@@ -250,6 +289,7 @@ docker-compose -f arr-stack/compose.yaml -f website/compose.yaml -f misc/compose
 cd arr-stack && docker-compose pull && docker-compose up -d
 cd ../website && docker-compose pull && docker-compose up -d
 cd ../misc && docker-compose pull && docker-compose up -d
+cd ../personal && docker-compose pull && docker-compose up -d
 ```
 
 ### Access Database
@@ -322,7 +362,7 @@ docker stats
 
 Backup command:
 ```bash
-for stack in arr-stack website misc; do
+for stack in arr-stack website misc personal; do
   tar -czf ${stack}-backup-$(date +%Y%m%d).tar.gz ${stack}/configs/ ${stack}/*.env
 done
 ```
@@ -391,6 +431,7 @@ Each stack has detailed documentation:
 - [ARR Stack README](./arr-stack/README.md) — Media automation, VPN routing, setup workflow
 - [Website Stack README](./website/README.md) — Web services, SSL, database, dashboard
 - [Misc Stack README](./misc/README.md) — Utilities, monitoring, music bot
+- [Personal Stack README](./personal/README.md) — Securo personal finance, Tailscale access
 
 ## Contributing
 

@@ -1,0 +1,148 @@
+# Personal stack: Securo (https://github.com/securo-finance/securo)
+# Based on upstream docker-compose.prod.yml for v0.30.0.
+# Agents, plugins, MCP, and Traefik stay off. Postgres is internal only.
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+asyncpg://${SECURO_DB_USER}:${SECURO_DB_PASSWORD}@db:5432/${SECURO_DB_NAME}
+  SECRET_KEY: ${SECURO_SECRET_KEY}
+  REQUIRE_SECRET_KEY: "true"
+  FRONTEND_URL: ${SECURO_PUBLIC_URL}
+  TZ: America/Toronto
+  AGENTS_ENABLED: "false"
+  PLUGINS_ENABLED: "false"
+  REDIS_URL: redis://redis:6379/0
+  STORAGE_PROVIDER: local
+  STORAGE_LOCAL_PATH: /app/data/attachments
+  # Tailscale Serve sits in front of the bundled nginx, so two hops.
+  TRUSTED_PROXY_HOPS: "2"
+
+x-backend-base: &backend-base
+  image: ghcr.io/securo-finance/securo-backend:0.30.0
+  working_dir: /app
+  environment: *backend-env
+  entrypoint: ["sh", "-c", "alembic current --check-heads && exec \"$$@\"", "sh"]
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
+  volumes:
+    - /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/attachments:/app/data/attachments
+    - /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/app-backups:/app/data/backups
+  networks:
+    - personal
+  restart: unless-stopped
+
+services:
+  redis:
+    container_name: securo-redis
+    image: docker.io/library/redis:8.12.2-alpine
+    restart: unless-stopped
+    environment:
+      - TZ=America/Toronto
+    networks:
+      - personal
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  db:
+    container_name: securo-db
+    # pgvector/pgvector:1.0.0-pg16 ships PostgreSQL 16.16, matching upstream pg16.
+    image: docker.io/pgvector/pgvector:1.0.0-pg16
+    restart: unless-stopped
+    command: ["postgres", "-c", "jit=off"]
+    environment:
+      POSTGRES_USER: ${SECURO_DB_USER}
+      POSTGRES_PASSWORD: ${SECURO_DB_PASSWORD}
+      POSTGRES_DB: ${SECURO_DB_NAME}
+      TZ: America/Toronto
+    volumes:
+      - /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/postgres:/var/lib/postgresql/data
+    networks:
+      - personal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  migrate:
+    <<: *backend-base
+    container_name: securo-migrate
+    restart: "no"
+    entrypoint: ["alembic"]
+    command: upgrade head
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    <<: *backend-base
+    container_name: securo-backend
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"]
+      interval: 5s
+      timeout: 6s
+      start_period: 30s
+      retries: 12
+
+  frontend:
+    container_name: securo-frontend
+    image: ghcr.io/securo-finance/securo-frontend:0.30.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:8080"
+    environment:
+      BACKEND_URL: http://backend:8000
+      FRONTEND_URL: ${SECURO_PUBLIC_URL}
+      NGINX_CLIENT_MAX_BODY_SIZE: 30m
+      TZ: America/Toronto
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - personal
+
+  celery-worker:
+    <<: *backend-base
+    container_name: securo-celery-worker
+    command: celery -A app.worker worker --loglevel=info --concurrency=2
+
+  celery-beat:
+    <<: *backend-base
+    container_name: securo-celery-beat
+    command: celery -A app.worker beat --loglevel=info
+
+  db-backup:
+    container_name: securo-db-backup
+    image: prodrigestivill/postgres-backup-local:16
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_USER: ${SECURO_DB_USER}
+      POSTGRES_PASSWORD: ${SECURO_DB_PASSWORD}
+      POSTGRES_DB: ${SECURO_DB_NAME}
+      SCHEDULE: "@daily"
+      BACKUP_KEEP_DAYS: 7
+      BACKUP_KEEP_WEEKS: 4
+      BACKUP_KEEP_MONTHS: 6
+      TZ: America/Toronto
+    volumes:
+      - /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups:/backups
+    networks:
+      - personal
+
+networks:
+  personal:
+    name: personal

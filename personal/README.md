@@ -1,0 +1,94 @@
+# Personal Stack
+
+Self-hosted personal finance with [Securo](https://github.com/securo-finance/securo). Accounts, transactions, budgets, and bank sync stay on this host.
+
+## Services
+
+### Securo
+**Personal finance** — Open-source finance manager for accounts, transactions, budgets, and optional bank sync.
+
+- **Images**: `ghcr.io/securo-finance/securo-backend:0.30.0`, `ghcr.io/securo-finance/securo-frontend:0.30.0`
+- **Database**: `pgvector/pgvector:1.0.0-pg16` (PostgreSQL 16.16)
+- **Cache**: `redis:8.12.2-alpine`
+- **Backup sidecar**: `prodrigestivill/postgres-backup-local:16`
+- **Restart Policy**: Unless stopped
+- **Network**: Dedicated `personal` network. Postgres has no published port.
+
+#### Ports
+| Port | Service |
+|------|---------|
+| 127.0.0.1:3000 | Frontend (loopback only) |
+
+The backend is reached through the frontend on the stack network. It has no published host port.
+
+#### Access
+Reach Securo only over Tailscale with `tailscale serve`. Do not add a router port-forward, an Nginx Proxy Manager proxy host, or a Cloudflare Tunnel hostname.
+
+The Tailscale app on this host needs host networking, and HTTPS certificates must be enabled in the tailnet. In the Tailscale app shell:
+
+```bash
+tailscale serve --bg --https=443 http://127.0.0.1:3000
+```
+
+Then open `https://<machine>.<tailnet>.ts.net` and create the first account.
+
+Set `SECURO_PUBLIC_URL` to that same HTTPS origin so login, CORS, and passkeys match the browser address.
+
+#### Required Environment Variables
+Create these in the Portainer stack environment. Do not commit them.
+
+| Variable | Purpose |
+|----------|---------|
+| `SECURO_SECRET_KEY` | Application signing secret. Generate with `openssl rand -hex 32`. |
+| `SECURO_DB_USER` | Postgres role created on first start. |
+| `SECURO_DB_PASSWORD` | Postgres role secret. Use URL-safe characters, for example `openssl rand -hex 24`. |
+| `SECURO_DB_NAME` | Postgres database name created on first start. |
+| `SECURO_PUBLIC_URL` | Public origin of the UI, for example `https://<machine>.<tailnet>.ts.net`. |
+
+`REQUIRE_SECRET_KEY` is set to `true` in Compose, so the stack refuses to start without `SECURO_SECRET_KEY`. `AGENTS_ENABLED` and `PLUGINS_ENABLED` are `false`. The agents and plugins Compose profiles are omitted.
+
+SimpleFIN needs no Compose credentials. After the first login, enable SimpleFIN under Admin Settings → Bank connections if it is off, then paste the SimpleFIN setup value in the Securo UI.
+
+#### Volumes
+- `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/postgres` — Database files
+- `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/attachments` — Uploaded files
+- `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/app-backups` — In-app backup archives
+- `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups` — Nightly logical database dumps
+
+These paths are gitignored. Never commit database files, dumps, or app data.
+
+---
+
+## Backups
+
+The `db-backup` sidecar writes a nightly `pg_dump` to `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups` and keeps 7 daily, 4 weekly, and 6 monthly dumps.
+
+The dumps hold financial data. Keep that folder on an encrypted dataset, or copy it offsite encrypted.
+
+Restore a dump with the stack stopped except Postgres:
+
+```bash
+gunzip -c /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups/daily/<dump>.sql.gz \
+  | docker exec -i securo-db psql -U "$SECURO_DB_USER" -d "$SECURO_DB_NAME"
+```
+
+Also restore `attachments` if uploaded files matter. Keep `SECURO_SECRET_KEY` with the backups so stored bank credentials still open.
+
+---
+
+## Updates
+
+Images are pinned. Bump the tags in `personal/compose.yaml` in a reviewed pull request, then redeploy the stack in Portainer. Do not switch these services to `latest`.
+
+Take a database dump before a version bump. Schema migrations run on startup.
+
+---
+
+## Quick Start
+
+1. Create the host folders under `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/`.
+2. In Portainer, add a stack from this Git repository using `personal/compose.yaml`.
+3. Add the environment variables listed above.
+4. Deploy the stack.
+5. Run the `tailscale serve` command above.
+6. Open Securo, create the first account, and connect SimpleFIN in the UI.

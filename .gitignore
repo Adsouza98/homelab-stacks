@@ -7,6 +7,7 @@
 arr-stack.env
 misc.env
 website.env
+personal.env
 *.stack.env
 
 # ====================
@@ -23,6 +24,7 @@ website.env
 # Specific config folders (extra safety)
 misc/configs/
 website/configs/
+personal/configs/
 
 # ====================
 # Docker / Runtime
