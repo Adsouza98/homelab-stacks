@@ -7,12 +7,14 @@ Self-hosted personal finance with [Securo](https://github.com/securo-finance/sec
 Create the data folders and give them to the TrueNAS `apps` user (UID/GID 568):
 
 ```bash
-cd /mnt/Starlink/Stacks/homelab-stacks && sudo mkdir -p personal/configs/securo/{postgres,attachments,app-backups,backups} && sudo chown -R 568:568 personal/configs/securo
+cd /mnt/Starlink/Stacks/homelab-stacks && sudo mkdir -p personal/configs/securo/{postgres,attachments,app-backups} && sudo chown -R 568:568 personal/configs/securo
 ```
 
 `postgres` must be empty on the first start. The official Postgres image initializes only an empty data folder, and that folder must be owned by 568 because `db` runs as `568:568`.
 
-`db-backup` also runs as `568:568`. The backup image writes `/backups` as the container user, so `backups` must be owned by 568. No extra backup environment variables are required.
+`db-backup` runs as `568:568` and writes dumps to `/mnt/Starlink/Backups/securo`. That path is a separate key-encrypted ZFS dataset owned by `apps`. TrueNAS unlocks it at boot. Export its key and keep it safe.
+
+If the dataset is locked, Docker would create an empty plain folder at `/mnt/Starlink/Backups/securo` and write unencrypted dumps there. Confirm the dataset is unlocked before starting the stack.
 
 The Securo app containers (`backend`, `migrate`, `celery-worker`, `celery-beat`, and `frontend`) keep the image default user. They write `attachments` and `app-backups` as root inside the container.
 
@@ -67,22 +69,24 @@ SimpleFIN needs no Compose credentials. After the first login, enable SimpleFIN 
 - `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/postgres` — Database files
 - `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/attachments` — Uploaded files
 - `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/app-backups` — In-app backup archives
-- `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups` — Nightly logical database dumps
+- `/mnt/Starlink/Backups/securo` — Nightly logical database dumps on a key-encrypted ZFS dataset
 
-These paths are gitignored. Never commit database files, dumps, or app data.
+The stack config paths are gitignored. Never commit database files, dumps, or app data.
 
 ---
 
 ## Backups
 
-The `db-backup` sidecar writes a nightly `pg_dump` to `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups` and keeps 7 daily, 4 weekly, and 6 monthly dumps.
+The `db-backup` sidecar writes a nightly `pg_dump` to `/mnt/Starlink/Backups/securo` and keeps 7 daily, 4 weekly, and 6 monthly dumps.
 
-The dumps hold financial data. Keep that folder on an encrypted dataset, or copy it offsite encrypted.
+That path is a separate key-encrypted ZFS dataset owned by `apps`. TrueNAS unlocks it at boot. Export its key and keep it safe. The dumps hold financial data.
+
+If the dataset is locked, Docker would create an empty plain folder at that path and write unencrypted dumps there. Confirm the dataset is unlocked before starting the stack.
 
 Restore a dump with the stack stopped except Postgres:
 
 ```bash
-gunzip -c /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups/daily/<dump>.sql.gz \
+gunzip -c /mnt/Starlink/Backups/securo/daily/<dump>.sql.gz \
   | docker exec -i securo-db psql -U "$SECURO_DB_USER" -d "$SECURO_DB_NAME"
 ```
 

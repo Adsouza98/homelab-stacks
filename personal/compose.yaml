@@ -150,7 +150,7 @@ services:
       BACKUP_KEEP_MONTHS: 6
       TZ: America/Toronto
     volumes:
-      - /mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/backups:/backups
+      - /mnt/Starlink/Backups/securo:/backups
     networks:
       - personal
 
