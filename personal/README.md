@@ -2,6 +2,20 @@
 
 Self-hosted personal finance with [Securo](https://github.com/securo-finance/securo). Accounts, transactions, budgets, and bank sync stay on this host.
 
+## Before first deploy
+
+Create the data folders and give them to the TrueNAS `apps` user (UID/GID 568):
+
+```bash
+cd /mnt/Starlink/Stacks/homelab-stacks && sudo mkdir -p personal/configs/securo/{postgres,attachments,app-backups,backups} && sudo chown -R 568:568 personal/configs/securo
+```
+
+`postgres` must be empty on the first start. The official Postgres image initializes only an empty data folder, and that folder must be owned by 568 because `db` runs as `568:568`.
+
+`db-backup` also runs as `568:568`. The backup image writes `/backups` as the container user, so `backups` must be owned by 568. No extra backup environment variables are required.
+
+The Securo app containers (`backend`, `migrate`, `celery-worker`, `celery-beat`, and `frontend`) keep the image default user. They write `attachments` and `app-backups` as root inside the container.
+
 ## Services
 
 ### Securo
@@ -86,7 +100,7 @@ Take a database dump before a version bump. Schema migrations run on startup.
 
 ## Quick Start
 
-1. Create the host folders under `/mnt/Starlink/Stacks/homelab-stacks/personal/configs/securo/`.
+1. Run the folder prep in [Before first deploy](#before-first-deploy).
 2. In Portainer, add a stack from this Git repository using `personal/compose.yaml`.
 3. Add the environment variables listed above.
 4. Deploy the stack.

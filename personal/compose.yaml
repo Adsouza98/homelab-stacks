@@ -1,6 +1,10 @@
 # Personal stack: Securo (https://github.com/securo-finance/securo)
 # Based on upstream docker-compose.prod.yml for v0.30.0.
 # Agents, plugins, MCP, and Traefik stay off. Postgres is internal only.
+# db, redis, and db-backup run as 568:568 so host data is owned by the TrueNAS apps user.
+# backend, migrate, celery-worker, celery-beat, and frontend stay on the image
+# default user. Upstream Dockerfiles have no USER, and nginx, celery beat, and
+# alembic write inside the image, so forcing 568 would likely break them.
 
 x-backend-env: &backend-env
   DATABASE_URL: postgresql+asyncpg://${SECURO_DB_USER}:${SECURO_DB_PASSWORD}@db:5432/${SECURO_DB_NAME}
@@ -39,9 +43,13 @@ services:
   redis:
     container_name: securo-redis
     image: docker.io/library/redis:8.12.2-alpine
+    user: "568:568"
     restart: unless-stopped
     environment:
       - TZ=America/Toronto
+    # Image /data is owned by the redis user. A 568-owned tmpfs lets snapshots write.
+    tmpfs:
+      - /data:uid=568,gid=568,mode=700
     networks:
       - personal
     healthcheck:
@@ -54,6 +62,7 @@ services:
     container_name: securo-db
     # pgvector/pgvector:1.0.0-pg16 ships PostgreSQL 16.16, matching upstream pg16.
     image: docker.io/pgvector/pgvector:1.0.0-pg16
+    user: "568:568"
     restart: unless-stopped
     command: ["postgres", "-c", "jit=off"]
     environment:
@@ -124,6 +133,8 @@ services:
   db-backup:
     container_name: securo-db-backup
     image: prodrigestivill/postgres-backup-local:16
+    # Docs: run as a non-root user and chown /backups to that UID. 568 owns the host folder.
+    user: "568:568"
     restart: unless-stopped
     depends_on:
       db:
