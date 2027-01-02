@@ -132,7 +132,7 @@ services:
 
   db-backup:
     container_name: securo-db-backup
-    image: prodrigestivill/postgres-backup-local:16
+    image: prodrigestivill/postgres-backup-local:19
     # Docs: run as a non-root user and chown /backups to that UID. 568 owns the host folder.
     user: "568:568"
     restart: unless-stopped
