@@ -33,7 +33,7 @@ services:
       - /mnt/Starlink/Stacks/homelab-stacks/arr-stack/configs/gluetun/:/gluetun
     restart: unless-stopped
   prowlarr:
-    image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls174
+    image: lscr.io/linuxserver/prowlarr:3.2.1.5871-ls175
     container_name: prowlarr
     network_mode: service:gluetun  # This uses ExpressVPN’s network stack - 9696:9696
     depends_on:
@@ -169,7 +169,7 @@ services:
       - TZ=America/New_York
     restart: unless-stopped
   sabnzbd:
-    image: lscr.io/linuxserver/sabnzbd:5.2.0-ls287
+    image: lscr.io/linuxserver/sabnzbd:5.2.1-ls291
     container_name: sabnzbd
     network_mode: service:gluetun    # This uses ExpressVPN’s network stack - 8080:8080
     depends_on:
