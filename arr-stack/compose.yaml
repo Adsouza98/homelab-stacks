@@ -240,7 +240,7 @@ services:
       - 8181:8181
     restart: unless-stopped
   kometa:
-    image: lscr.io/linuxserver/kometa:v2.5.5-ls4
+    image: lscr.io/linuxserver/kometa:v3.0.0-ls11
     container_name: kometa
     environment:
       - PUID=568
