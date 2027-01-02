@@ -69,6 +69,14 @@
       ]
     },
     {
+      "groupName": "Personal Stack",
+      "groupSlug": "personal-stack",
+      "automerge": false,
+      "matchPackageNames": [
+        "/securo-finance|pgvector|postgres-backup-local|redis/"
+      ]
+    },
+    {
       "description": "Tesla Take The Wheel image is private on GHCR and pinned by hand",
       "matchPackageNames": ["ghcr.io/adsouza98/teslatakethewheel"],
       "enabled": false

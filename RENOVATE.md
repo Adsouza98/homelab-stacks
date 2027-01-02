@@ -29,6 +29,7 @@ The current `renovate.json` includes:
   - **Utility Services**: Matches flaresolverr
   - **Website Stack**: Matches organizr, ombi, nginx-proxy-manager, mariadb
   - **Misc Stack**: Matches muse, scrutiny, threadfin
+  - **Personal Stack**: Matches securo-finance, pgvector, postgres-backup-local, redis
 
 - **Update Schedule**: 
   - Most Docker images: No in-config schedule — timing is controlled by the Sunday 4 AM GitHub Actions workflow (manual `workflow_dispatch` runs create PRs any day)
